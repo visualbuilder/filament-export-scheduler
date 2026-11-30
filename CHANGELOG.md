@@ -2,7 +2,7 @@
 
 All notable changes to `filament-export-scheduler` will be documented in this file.
 
-## Unreleased
+## 6.3.0 - 2026-11-30
 
 ### Fixed
 - An export that writes fewer rows than its query matched is no longer sent as if it worked. When `successful_rows` is below `total_rows` (a chunk job failed, rows raised errors, or the query could not be rebuilt on the worker), the completion job logs `Export wrote fewer rows than expected; the report was not sent.` with the row counts, sends no report and no cc copies, and notifies the recipient with the new `ScheduledExportFailedNotification` instead. An on demand download gets a "could not be exported" notification in the bell instead of a download link.

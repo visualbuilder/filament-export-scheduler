@@ -2,6 +2,17 @@
 
 All notable changes to `filament-export-scheduler` will be documented in this file.
 
+## 6.3.0 - 2026-11-30
+
+### Fixed
+- An export that writes fewer rows than its query matched is no longer sent as if it worked. When `successful_rows` is below `total_rows` (a chunk job failed, rows raised errors, or the query could not be rebuilt on the worker), the completion job logs `Export wrote fewer rows than expected; the report was not sent.` with the row counts, sends no report and no cc copies, and notifies the recipient with the new `ScheduledExportFailedNotification` instead. An on demand download gets a "could not be exported" notification in the bell instead of a download link.
+- `last_successful_run_at` is now set when the export finishes with every row written, not when `export:run` dispatches it, so a run that comes up short keeps the previous value.
+
+### Added
+- `failed_notification` config key for the notification sent on a short export. It defaults to `ScheduledExportFailedNotification`, so a published config without the key keeps working.
+- `failed_mailable` config key for the email that notification sends. It defaults to the new `Mail\ExportFailed`, which uses the package email layout; point it at your own mailable to use your own template, as with `mailable`.
+- Translation keys `export_failed_title` and `export_failed_body`.
+
 ## 6.2.3 - 2026-11-11
 
 ### Security

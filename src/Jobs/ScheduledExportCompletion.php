@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Visualbuilder\ExportScheduler\Contracts\ResolvesReportUsers;
 use Visualbuilder\ExportScheduler\Models\CustomReport;
 use Visualbuilder\ExportScheduler\Models\ScheduledReport;
+use Visualbuilder\ExportScheduler\Notifications\ScheduledExportFailedNotification;
 
 class ScheduledExportCompletion implements ShouldQueue
 {
@@ -46,6 +47,19 @@ class ScheduledExportCompletion implements ShouldQueue
     public function handle()
     {
         $this->export->touch('completed_at');
+
+        // Fewer rows written than the query matched: a chunk job failed, rows raised
+        // errors, or the query could not be rebuilt on the worker. Sending the file
+        // would hand the recipient an empty or partial report that looks complete.
+        if ($this->export->successful_rows < $this->export->total_rows) {
+            $this->reportShortExport();
+
+            return;
+        }
+
+        if ($this->schedule && ! $this->isAdHoc) {
+            $this->schedule->update(['last_successful_run_at' => now()]);
+        }
 
         // Skip notification if export is empty and send_empty_report is false
         $sendEmptyReport = $this->schedule?->send_empty_report ?? true;
@@ -107,6 +121,49 @@ class ScheduledExportCompletion implements ShouldQueue
             Log::error('Attempted to notify a user that does not use the Notifiable trait or user is null.', [
                 'user_id' => $this->export->user->id ?? null,
             ]);
+        }
+    }
+
+    /**
+     * Log the shortfall and tell whoever was waiting for the report that it failed.
+     * A scheduled run notifies the recipient only: the cc list gets nothing rather
+     * than a second failure notice. An ad hoc run notifies the requester's bell.
+     */
+    protected function reportShortExport(): void
+    {
+        Log::error('Export wrote fewer rows than expected; the report was not sent.', [
+            'export_id' => $this->export->getKey(),
+            'report_id' => $this->report->getKey(),
+            'report_name' => $this->report->name,
+            'schedule_id' => $this->schedule?->getKey(),
+            'total_rows' => $this->export->total_rows,
+            'processed_rows' => $this->export->processed_rows,
+            'successful_rows' => $this->export->successful_rows,
+        ]);
+
+        $user = $this->export->user;
+
+        if (! $user) {
+            return;
+        }
+
+        if ($this->isAdHoc) {
+            Notification::make()
+                ->title(__('export-scheduler::scheduler.export_failed_title', ['name' => $this->report->name]))
+                ->body(__('export-scheduler::scheduler.export_failed_body', [
+                    'successful' => number_format((int) $this->export->successful_rows),
+                    'total' => number_format((int) $this->export->total_rows),
+                ]))
+                ->danger()
+                ->sendToDatabase($user, isEventDispatched: true);
+
+            return;
+        }
+
+        $notificationClass = config('export-scheduler.failed_notification', ScheduledExportFailedNotification::class);
+
+        if (class_exists($notificationClass) && in_array(Notifiable::class, class_uses_recursive($user))) {
+            $user->notify(new $notificationClass($this->export, $this->report, $this->schedule));
         }
     }
 

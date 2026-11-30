@@ -258,6 +258,8 @@ it('offers a download link rather than an email when a download completes', func
         'user_id' => auth()->id(),
         'user_type' => get_class(auth()->user()),
     ]);
+    // A finished download: every row written. Anything less is reported as a failure.
+    $export->forceFill(['processed_rows' => 3, 'successful_rows' => 3])->save();
 
     (new ScheduledExportCompletion(
         $export,

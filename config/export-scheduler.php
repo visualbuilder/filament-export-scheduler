@@ -3,6 +3,7 @@
 use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Support\Enums\Width;
 use Visualbuilder\ExportScheduler\Filament\Resources\CustomReportResource;
+use Visualbuilder\ExportScheduler\Mail\ExportFailed;
 use Visualbuilder\ExportScheduler\Mail\ExportReady;
 use Visualbuilder\ExportScheduler\Notifications\ScheduledExportCompleteNotification;
 use Visualbuilder\ExportScheduler\Notifications\ScheduledExportFailedNotification;
@@ -27,9 +28,10 @@ return [
 
     /**
      * Sent to the recipient in place of the report when a scheduled export wrote
-     * fewer rows than its query matched.
+     * fewer rows than its query matched. The mailable is the email it sends.
      */
     'failed_notification' => ScheduledExportFailedNotification::class,
+    'failed_mailable' => ExportFailed::class,
 
     /**
      * Allow users to choose from Exporters in these directories

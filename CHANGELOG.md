@@ -10,6 +10,7 @@ All notable changes to `filament-export-scheduler` will be documented in this fi
 
 ### Added
 - `failed_notification` config key for the notification sent on a short export. It defaults to `ScheduledExportFailedNotification`, so a published config without the key keeps working.
+- `failed_mailable` config key for the email that notification sends. It defaults to the new `Mail\ExportFailed`, which uses the package email layout; point it at your own mailable to use your own template, as with `mailable`.
 - Translation keys `export_failed_title` and `export_failed_body`.
 
 ## 6.2.3 - 2026-11-11

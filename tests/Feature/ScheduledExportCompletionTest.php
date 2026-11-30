@@ -9,6 +9,7 @@ use Visualbuilder\ExportScheduler\Enums\ReportType;
 use Visualbuilder\ExportScheduler\Enums\ScheduleFrequency;
 use Visualbuilder\ExportScheduler\Filament\Exporters\UserExporter;
 use Visualbuilder\ExportScheduler\Jobs\ScheduledExportCompletion;
+use Visualbuilder\ExportScheduler\Mail\ExportFailed;
 use Visualbuilder\ExportScheduler\Models\CustomReport;
 use Visualbuilder\ExportScheduler\Models\ScheduledReport;
 use Visualbuilder\ExportScheduler\Notifications\ScheduledExportCompleteNotification;
@@ -211,4 +212,19 @@ it('writes every row of a report whose query has a join', function () {
     Notification::assertSentTo($owner, ScheduledExportCompleteNotification::class);
     Notification::assertNotSentTo($owner, ScheduledExportFailedNotification::class);
     expect($schedule->refresh()->last_successful_run_at)->not->toBeNull();
+});
+
+it('emails the failure through the configured mailable', function () {
+    config(['mail.default' => 'array']);
+
+    $report = makeCompletionReport();
+    $export = makeFinishedExport(total: 5, processed: 5, successful: 3);
+
+    $mail = (new ScheduledExportFailedNotification($export, $report, makeCompletionSchedule($report)))
+        ->toMail(auth()->user());
+
+    expect($mail)->toBeInstanceOf(ExportFailed::class);
+
+    $mail->assertHasSubject('Completed Sessions could not be exported');
+    $mail->assertSeeInHtml('The export wrote 3 of 5 rows, so the report was not sent.');
 });

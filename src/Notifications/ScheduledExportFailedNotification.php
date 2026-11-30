@@ -4,9 +4,11 @@ namespace Visualbuilder\ExportScheduler\Notifications;
 
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
+use InvalidArgumentException;
+use Visualbuilder\ExportScheduler\Mail\ExportFailed;
 use Visualbuilder\ExportScheduler\Models\CustomReport;
 use Visualbuilder\ExportScheduler\Models\ScheduledReport;
 
@@ -28,12 +30,15 @@ class ScheduledExportFailedNotification extends Notification
     /**
      * @param  mixed  $notifiable
      */
-    public function toMail($notifiable): MailMessage
+    public function toMail($notifiable): Mailable
     {
-        return (new MailMessage)
-            ->error()
-            ->subject($this->title())
-            ->line($this->body());
+        $mailableClass = config('export-scheduler.failed_mailable', ExportFailed::class);
+
+        if (! class_exists($mailableClass)) {
+            throw new InvalidArgumentException("The configured mailable class [{$mailableClass}] does not exist.");
+        }
+
+        return new $mailableClass($this->export, $this->report, $this->schedule);
     }
 
     /**

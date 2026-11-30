@@ -5,6 +5,7 @@ use Filament\Support\Enums\Width;
 use Visualbuilder\ExportScheduler\Filament\Resources\CustomReportResource;
 use Visualbuilder\ExportScheduler\Mail\ExportReady;
 use Visualbuilder\ExportScheduler\Notifications\ScheduledExportCompleteNotification;
+use Visualbuilder\ExportScheduler\Notifications\ScheduledExportFailedNotification;
 use Visualbuilder\ExportScheduler\Support\ReportUserResolver;
 use Visualbuilder\ExportScheduler\Support\VisibilityBypass;
 use Visualbuilder\ExportScheduler\Tests\Models\User;
@@ -23,6 +24,12 @@ return [
      */
     'notification' => ScheduledExportCompleteNotification::class,
     'mailable' => ExportReady::class,
+
+    /**
+     * Sent to the recipient in place of the report when a scheduled export wrote
+     * fewer rows than its query matched.
+     */
+    'failed_notification' => ScheduledExportFailedNotification::class,
 
     /**
      * Allow users to choose from Exporters in these directories

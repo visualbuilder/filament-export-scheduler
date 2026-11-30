@@ -40,21 +40,18 @@ class ExportSchedulerCommand extends Command
                 try {
                     $ran = (new ScheduledExporter($schedule->report, $schedule))->run();
 
-                    // run() catches its own failures and returns false, so a failed run
-                    // keeps the previous last_successful_run_at rather than claiming one.
+                    // run() only dispatches the export. last_successful_run_at is set by
+                    // ScheduledExportCompletion once every row has been written, so a run
+                    // that fails here or comes up short keeps the previous value.
                     // next_run_at still advances, so a broken report is not retried every minute.
-                    $attributes = [
-                        'next_run_at' => $schedule->calculateNextRun(),
-                        'last_run_at' => now(),
-                    ];
-
-                    if ($ran) {
-                        $attributes['last_successful_run_at'] = now();
-                    } else {
+                    if (! $ran) {
                         Log::error('Export failed', ['schedule_id' => $schedule->id]);
                     }
 
-                    $schedule->update($attributes);
+                    $schedule->update([
+                        'next_run_at' => $schedule->calculateNextRun(),
+                        'last_run_at' => now(),
+                    ]);
                 } catch (Exception $e) {
                     $schedule->update([
                         'last_run_at' => now(),

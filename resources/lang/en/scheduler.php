@@ -139,6 +139,8 @@ return [
     'download_complete_body' => 'Your report has finished. Use the button below to download it.',
     'download_failed_title' => 'Report could not be run',
     'download_failed_body' => 'The report could not be prepared. Check the application logs for details.',
+    'export_failed_title' => ':name could not be exported',
+    'export_failed_body' => 'The export wrote :successful of :total rows, so the report was not sent. Check the application logs for details.',
     'stale_columns_title' => 'Report columns need updating',
     'stale_columns_body' => 'None of the columns chosen for this report exist any more. Edit the report, remove the old ones from <strong>Columns to include in report</strong>, and add them again from <strong>Available Columns</strong>. Then try again.',
     'partly_stale_columns_title' => 'Some columns were left out',
